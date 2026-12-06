@@ -26,15 +26,18 @@ jobs:
         working-directory: android
         run: keytool -genkeypair -v -keystore android.keystore -alias android -keyalg RSA -keysize 2048 -validity 10000 -storepass "$KS" -keypass "$KS" -dname "CN=Lance, O=pedrojr1430, C=BR"
         env: { KS: lance-teste }
-      - name: Gerar projeto Android e compilar
+      - name: Gerar projeto Android
         working-directory: android
-        env:
-          BUBBLEWRAP_KEYSTORE_PASSWORD: lance-teste
-          BUBBLEWRAP_KEY_PASSWORD: lance-teste
+        run: bubblewrap update --skipVersionUpgrade --manifest=./twa-manifest.json
+      - name: Compilar e assinar
+        working-directory: android
         run: |
-          bubblewrap update --skipVersionUpgrade --manifest=./twa-manifest.json
-          bubblewrap build --skipPwaValidation --manifest=./twa-manifest.json
-          ls -la
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon -q
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$BT/zipalign" -f -p 4 app/build/outputs/apk/release/app-release-unsigned.apk aligned.apk
+          "$BT/apksigner" sign --ks android.keystore --ks-key-alias android --ks-pass pass:lance-teste --key-pass pass:lance-teste --out app-release-signed.apk aligned.apk
+          "$BT/apksigner" verify app-release-signed.apk && ls -la app-release-signed.apk
           keytool -list -v -keystore android.keystore -alias android -storepass lance-teste | grep SHA256
       - name: Publicar lance.apk no site
         run: |
