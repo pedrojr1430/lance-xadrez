@@ -152,7 +152,7 @@ select.btn{appearance:none;-webkit-appearance:none;padding-right:34px;background
 .autoctl{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.autoctl[hidden]{display:none}
 .autoctl label{display:grid;gap:4px;font-size:13px;font-weight:600;color:var(--mute)}.autoctl select{width:100%;color:var(--ink)}
 .autoctl .chk{grid-column:1/-1;display:flex;align-items:center;gap:8px;font-size:14px;color:var(--ink);min-height:32px}.chk input{width:20px;height:20px;accent-color:var(--green)}
-.vrow{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}.vrow .chip{flex:1}.chip[disabled]{opacity:.4}
+.vrow[hidden],#vnote[hidden]{display:none}.vrow{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}.vrow .chip{flex:1}.chip[disabled]{opacity:.4}
 .arw{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
 .evrow{display:flex;align-items:center;gap:12px;margin-bottom:10px}.evrow>b{font:600 30px/1 var(--serif);min-width:2.6em}.evrow .evbar{flex:1;margin:0}.evrow .small{white-space:nowrap}
 .navr{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:12px}.navr .btn{font-size:18px;padding:0}
@@ -4046,7 +4046,8 @@ function grade(prev,cur,playedSan){ // avalia o lance que levou da posição pre
  if(loss<450)return {t:'Erro',c:'bad',s:`Perde ${Math.min(99,loss/100).toFixed(1).replace('.',',')}. Melhor era ${b}.`};
  return {t:'Erro grave',c:'bad',s:`Muda o rumo da partida. Melhor era ${b}.`};
 }
-const VOX={ok:typeof window.speechSynthesis!=='undefined'&&typeof window.SpeechSynthesisUtterance!=='undefined',v:null};
+const VOICE_ON=false; // voz pausada: mude para true para reativar a narração
+const VOX={ok:VOICE_ON&&typeof window.speechSynthesis!=='undefined'&&typeof window.SpeechSynthesisUtterance!=='undefined',v:null};
 function pickVoice(){if(!VOX.ok)return;try{const vs=speechSynthesis.getVoices();VOX.v=vs.find(v=>/pt[-_]BR/i.test(v.lang))||vs.find(v=>/^pt/i.test(v.lang))||null}catch(e){}}
 if(VOX.ok){pickVoice();try{speechSynthesis.onvoiceschanged=pickVoice}catch(e){}}
 function sanSpeak(san){if(!san)return '';if(/^O-O-O/.test(san))return 'roque grande';if(/^O-O/.test(san))return 'roque pequeno';
@@ -4182,8 +4183,8 @@ const AN=(()=>{
     <label>Elo da máquina<select id="aelo" class="btn">${[600,800,1000,1200,1500,1800,2000,2200].map(e=>`<option value="${e}" ${+S.anElo===e?'selected':''}>${e===2200?'Máximo':e}</option>`).join('')}</select></label>
     <label class="chk"><input type="checkbox" id="ahint" ${S.anHint?'checked':''}> Mostrar seta de dica na sua vez</label>
    </div>
-   <div class="vrow"><button class="chip ${S.voice?'on':''}" id="avoice">${S.voice?'Voz ligada':'Voz desligada'}</button><button class="chip" id="asay">Ouvir explicação</button></div>
-   <p class="small" id="vnote" style="margin:8px 0 0"></p>
+   <div class="vrow" ${VOICE_ON?'':'hidden'}><button class="chip ${S.voice?'on':''}" id="avoice">${S.voice?'Voz ligada':'Voz desligada'}</button><button class="chip" id="asay">Ouvir explicação</button></div>
+   <p class="small" id="vnote" style="margin:8px 0 0" ${VOICE_ON?'':'hidden'}></p>
   </div>
   <div class="evrow"><b id="aev">0.0</b><div class="evbar"><i id="aevb" style="width:50%"></i></div><span class="small" id="apos"></span></div>
   <div class="bwrap"><div class="board" id="abd"></div></div>
@@ -4205,7 +4206,7 @@ const AN=(()=>{
   $('#aside').onchange=e=>{S.anSide=e.target.value;reshow()};
   $('#aelo').onchange=e=>{S.anElo=+e.target.value;save();toast('Elo da máquina: '+(S.anElo===2200?'máximo':S.anElo))};
   $('#ahint').onchange=e=>{S.anHint=e.target.checked;save();show()};
-  if(!VOX.ok){$('#avoice').disabled=true;$('#asay').disabled=true;$('#vnote').textContent='Este navegador não oferece voz sintetizada.'}
+  if(VOICE_ON&&!VOX.ok){$('#avoice').disabled=true;$('#asay').disabled=true;$('#vnote').textContent='Este navegador não oferece voz sintetizada.'}
   $('#avoice').onclick=()=>{S.voice=!S.voice;save();const b=$('#avoice');b.classList.toggle('on',S.voice);b.textContent=S.voice?'Voz ligada':'Voz desligada';
    if(S.voice){pickVoice();say('Voz ligada. Vou explicar meus lances.');if(!VOX.v)$('#vnote').textContent='Nenhuma voz em português encontrada; usando a voz padrão do aparelho.'}else if(VOX.ok)speechSynthesis.cancel()};
   $('#asay').onclick=()=>{if(!A.speech)return;const was=S.voice;S.voice=true;pickVoice();say(A.speech);S.voice=was};

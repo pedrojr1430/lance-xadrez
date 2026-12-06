@@ -1,6 +1,6 @@
 # Lance — Xadrez com coach
 
-App de xadrez para celular: lições curtas, problemas táticos por tema, partida comentada contra a Coach Mira e uma sala de análise com o Stockfish, que joga sozinho no Elo escolhido e explica cada lance (com narração por voz).
+App de xadrez para celular: lições curtas, problemas táticos por tema, partida comentada contra a Coach Mira e uma sala de análise com o Stockfish, que joga sozinho no Elo escolhido e explica cada lance.
 
 App no ar: https://pedrojr1430.github.io/lance-xadrez/
 
