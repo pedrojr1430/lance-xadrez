@@ -152,6 +152,8 @@ select.btn{appearance:none;-webkit-appearance:none;padding-right:34px;background
 .autoctl label{display:grid;gap:4px;font-size:13px;font-weight:600;color:var(--mute)}.autoctl select{width:100%;color:var(--ink)}
 .autoctl .chk{grid-column:1/-1;display:flex;align-items:center;gap:8px;font-size:14px;color:var(--ink);min-height:32px}.chk input{width:20px;height:20px;accent-color:var(--green)}
 .vrow[hidden],#vnote[hidden]{display:none}.vrow{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}.vrow .chip{flex:1}.chip[disabled]{opacity:.4}
+.legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:12px;font-size:13px;font-weight:600;color:var(--mute)}.legend span{display:flex;align-items:center;gap:6px}.legend i{width:22px;height:4px;border-radius:2px}.legend i.dash{background:repeating-linear-gradient(90deg,#7a7a7a 0 5px,transparent 5px 8px)}
+#gn .sub p{margin:0 0 6px}#gn .sub .h{font:600 13px Figtree,sans-serif;color:var(--brass2);font-variant:small-caps;letter-spacing:.04em;text-transform:lowercase;margin-top:12px}#gn .sub ul{margin:0 0 4px;padding-left:18px;color:var(--ink)}#gn .sub li{margin:3px 0}#gn .sub b{color:var(--ink)}
 .arw{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
 .evrow{display:flex;align-items:center;gap:12px;margin-bottom:10px}.evrow>b{font:600 30px/1 var(--serif);min-width:2.6em}.evrow .evbar{flex:1;margin:0}.evrow .small{white-space:nowrap}
 .navr{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:12px}.navr .btn{font-size:18px;padding:0}
@@ -3674,7 +3676,7 @@ function Board(el,o){
   if(b.arrows&&b.arrows.length){
    const ctr=sq=>{let f=sq.charCodeAt(0)-97,r=8-+sq[1];if(b.flip){f=7-f;r=7-r}return [f+.5,r+.5]};
    h+='<svg class="arw" viewBox="0 0 8 8" aria-hidden="true"><defs>'+b.arrows.map((a,k)=>`<marker id="ah${k}" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="${a.big?3:2.6}" markerHeight="${a.big?3:2.6}" orient="auto"><path d="M0 0L10 5L0 10z" fill="${a.c}"/></marker>`).join('')+'</defs>'+
-   b.arrows.map((a,k)=>{const [x1,y1]=ctr(a.from),[x2,y2]=ctr(a.to);const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy),sh=.32;return `<line x1="${x1}" y1="${y1}" x2="${x2-dx/L*sh}" y2="${y2-dy/L*sh}" stroke="${a.c}" stroke-width="${a.w}" stroke-linecap="round" opacity="${a.o||.85}" marker-end="url(#ah${k})"/>`}).join('')+'</svg>';
+   b.arrows.map((a,k)=>{const [x1,y1]=ctr(a.from),[x2,y2]=ctr(a.to);const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy),sh=.32;return `<line x1="${x1}" y1="${y1}" x2="${x2-dx/L*sh}" y2="${y2-dy/L*sh}" stroke="${a.c}" stroke-width="${a.w}" stroke-linecap="round" opacity="${a.o||.85}"${a.d?' stroke-dasharray=".26 .16"':''} marker-end="url(#ah${k})"/>`}).join('')+'</svg>';
   }
   el.innerHTML=h;
  };
@@ -3739,7 +3741,7 @@ function loose(c,col){ // peças de 'col' que o adversário pode ganhar
 }
 function userNote(c,mv){
  if(c.isCheckmate())return 'Xeque-mate. Você venceu!';
- let s=mv.captured?`Boa — você ganhou ${um(mv.captured)}.`:(mv.san.includes('+')?'Xeque! Agora o coach precisa se defender.':'Lance anotado.');
+ let s=mv.captured?`Boa — você ganhou ${um(mv.captured)}.`:(mv.san.includes('+')?'Xeque! Agora o coach precisa se defender.':'Lance feito.');
  const ls=loose(c,mv.color);
  const mine=ls.find(p=>p.square===mv.to)||ls[0];
  if(mine)s+=` Agora confira: ${seu(mine.type)} está a salvo em ${mine.square}?`;
@@ -3938,7 +3940,7 @@ R.jogar=()=>{
  $('#gh').onclick=hint;$('#gu').onclick=undo;
  $('#gnew').onclick=()=>{$('#newbox').innerHTML=`<div class="note"><div style="font-weight:800;margin-bottom:10px">Nova partida — jogar com:</div><div class="chips"><button class="chip ${S.color==='w'?'on':''}" data-col="w">Brancas</button><button class="chip ${S.color==='b'?'on':''}" data-col="b">Pretas</button><button class="btn pri" id="start" style="margin-left:auto">Começar</button></div></div>`;
   $('#newbox').querySelectorAll('[data-col]').forEach(x=>x.onclick=()=>{S.color=x.dataset.col;$('#newbox').querySelectorAll('[data-col]').forEach(y=>y.classList.toggle('on',y===x))});
-  $('#start').onclick=()=>{$('#newbox').innerHTML='';newGame();GB.flip=S.color==='b';GB.last=null;GB.marks={};render()}};
+  $('#start').onclick=()=>{$('#newbox').innerHTML='';newGame();GB.flip=S.color==='b';GB.last=null;GB.marks={};GB.arrows=[];render()}};
  render();
  if(!G.over&&!G.busy&&G.c.turn()!==S.color&&!G.c.isGameOver()){G.busy=true;render();setTimeout(coachMove,400)}
 };
@@ -3950,7 +3952,8 @@ function render(){if(!$('#gn'))return;
  const hv=c.history();let mh='';for(let i=0;i<hv.length;i+=2)mh+=`<b>${i/2+1}</b><span>${esc(ptSan(hv[i]))}</span><span>${hv[i+1]?esc(ptSan(hv[i+1])):''}</span>`;$('#mv').innerHTML=mh;$('#mv').querySelectorAll('span').forEach((x,k,a)=>{if(k===hv.length-1)x.classList.add('cur')});$('#mv').scrollTop=1e5;
  $('#eng').innerHTML=LAST.n?`<span>motor: prof ${LAST.d} · ${LAST.n>999?(LAST.n/1000).toFixed(1)+'k':LAST.n} nós · ${LAST.ms} ms</span><span>${LEVELS[S.level].n.toLowerCase()}</span>`:`<span>motor pronto</span><span>${LEVELS[S.level].n.toLowerCase()}</span>`;
  $('#st').textContent=G.over?'Partida encerrada':G.busy?'Pensando…':c.turn()===S.color?(c.inCheck()?'Você está em xeque':'Sua vez'):'Vez do coach';
- const rv=$('#rv');if(rv)rv.onclick=()=>{G.note.big=G.note.big.replace(/ Qual você acha.*$/,' '+esc(G.idea));render()};
+ const rv=$('#rv');if(rv)rv.onclick=()=>{const I=G.I;if(!I){G.note.big=G.note.big.replace(/ Qual você acha.*$/,' '+esc(G.idea));render();return}
+  G.note={big:`Jogo ${esc(ptSan(I.mv.san))}. Veja a ideia no tabuleiro:`,sub:(G.note.sub?G.note.sub+'<br><br>':'')+ideaPanel(I)};GB.arrows=ideaArrows(I);render()};
 }
 function finish(){const c=G.c;if(!c.isGameOver())return false;G.over=true;
  let big,res;if(c.isCheckmate()){const iw=c.turn()!==S.color;big=iw?'Xeque-mate. Você venceu!':'Xeque-mate. Dessa vez foi minha.';res=iw?'w':'l'}
@@ -3958,27 +3961,57 @@ function finish(){const c=G.c;if(!c.isGameOver())return false;G.over=true;
  S.games[res]++;mark('partida');S.game=null;save();
  G.note={big,sub:res==='l'?'Use “Voltar” para rever onde a partida virou, ou comece outra.':'Toque em “Nova partida” para jogar de novo.'};return true}
 function userMove(from,to){
- const mv=G.c.move({from,to,promotion:'q'});GB.last=mv;GB.marks={};
+ const mv=G.c.move({from,to,promotion:'q'});GB.last=mv;GB.marks={};GB.arrows=[];G.I=null;
  G.note={big:'Pensando…',sub:'Sobre o seu lance: '+userNote(G.c,mv)};persist();
  if(G.c.history().length>=10)mark('partida');
  if(finish()){G.note.sub='Sobre o seu lance: '+userNote(G.c,mv);render();return}
  G.busy=true;render();setTimeout(coachMove,350);
 }
+function threatOf(c,col){ // o que 'col' jogaria se fosse a vez dele de novo
+ const f=c.fen().split(' ');f[1]=col;f[3]='-';f[4]='0';let t;try{t=new Chess(f.join(' '))}catch(e){return null}
+ let best=null,bv=0;
+ for(const m of t.moves({verbose:true})){t.move(m);let v=0;
+  if(t.isCheckmate())v=10000;else if(m.captured){const rec=t.attackers(m.to,col==='w'?'b':'w').length;v=VAL[m.captured]-(rec?VAL[m.piece]:0)}
+  t.undo();if(v>bv){bv=v;best=m}}
+ return bv>=100?{m:best,v:bv}:null}
+const ARW={me:'#111111',thr:'#c0392b',plan:'#7a7a7a'};
+function ideaPanel(I){
+ const x=I.x;const L=[];
+ if(x)L.push(`<p class="h">Minha ideia</p><ul>${x.why.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`);
+ if(I.thr)L.push(`<p class="h">Ameaça</p><p>Se você não reagir, eu jogo <b>${esc(ptSan(I.thr.m.san))}</b>${I.thr.v>=10000?' e é xeque-mate':` e ganho ${um(I.thr.m.captured)}`}. Veja a seta vermelha.</p>`);
+ else L.push(`<p class="h">Ameaça</p><p>${I.mv.captured?'Nenhuma ameaça nova: o ganho já veio com a captura. Agora quero consolidar a vantagem.':I.mv.san.includes('+')?'O xeque obriga você a responder ao rei antes de qualquer outra coisa.':'Nenhuma ameaça direta: é um lance de posição. Você tem tempo para melhorar suas peças.'}</p>`);
+ if(I.reply&&I.follow)L.push(`<p class="h">Meu plano</p><p>Espero <b>${esc(ptSan(I.reply.san))}</b> e então quero jogar <b>${esc(ptSan(I.follow.san))}</b> (seta tracejada).</p>`);
+ if(x)L.push(`<p class="h">Estratégia</p><p>${esc(x.strat)}</p>`);
+ L.push(`<div class="legend"><span><i style="background:${ARW.me}"></i>meu lance</span>${I.thr?`<span><i style="background:${ARW.thr}"></i>ameaça</span>`:''}${I.follow?`<span><i class="dash"></i>plano</span>`:''}</div>`);
+ return L.join('')}
+function ideaArrows(I){const A=[{from:I.mv.from,to:I.mv.to,c:ARW.me,w:.17,o:.85,big:1}];
+ if(I.thr)A.push({from:I.thr.m.from,to:I.thr.m.to,c:ARW.thr,w:.13,o:.85});
+ if(I.follow&&!(I.thr&&I.thr.m.from===I.follow.from&&I.thr.m.to===I.follow.to))A.push({from:I.follow.from,to:I.follow.to,c:ARW.plan,w:.1,o:.8,d:1});
+ return A}
 function coachMove(){
- const L=LEVELS[S.level];const c=G.c;
- const m=think(c.fen(),L.d,L.noise);if(!m){G.busy=false;render();return}
- const mv=c.move(m);G.busy=false;GB.last=mv;GB.marks={};persist();
+ const L=LEVELS[S.level];const c=G.c;const fenB=c.fen();
+ const m=think(fenB,L.d,L.noise);if(!m){G.busy=false;render();return}
+ const keep=LAST;const mv=c.move(m);G.busy=false;GB.last=mv;GB.marks={};persist();
  const prev=G.note.sub&&G.note.sub.startsWith('Sobre')?G.note.sub:'';
  G.idea=coachIdea(c,mv);
- if(finish()){G.note.sub=G.idea;render();return}
- G.note={big:`Jogo ${ptSan(mv.san)}. Qual você acha que é a minha ideia? <button class="chip" id="rv" style="vertical-align:middle;font-family:Manrope,sans-serif;font-size:15px">Ver ideia</button>`,sub:prev};
+ if(finish()){GB.arrows=[{from:mv.from,to:mv.to,c:ARW.me,w:.17,o:.85,big:1}];G.note.sub=G.idea;render();return}
+ // leitura da ideia: resposta esperada, continuação e ameaça
+ const after=c.fen();let reply=null,follow=null;
+ try{reply=think(after,1,0);if(reply){const cc=new Chess(after);cc.move(reply);if(!cc.isGameOver())follow=think(cc.fen(),1,0)}}catch(e){}
+ LAST=keep;
+ const pv=[mv.from+mv.to+(mv.promotion||'')];if(reply)pv.push(reply.from+reply.to+(reply.promotion||''));if(follow)pv.push(follow.from+follow.to+(follow.promotion||''));
+ const ev=evalNow(c);const cp=mv.color==='w'?ev:-ev;
+ let x=null;try{x=explain(fenB,[{pv,cp:Math.abs(cp)>=9000?(cp>0?400:-400):cp}])}catch(e){}
+ G.I={mv,x,reply,follow,thr:threatOf(c,mv.color)};
+ GB.arrows=[{from:mv.from,to:mv.to,c:ARW.me,w:.17,o:.85,big:1}];
+ G.note={big:`Jogo ${ptSan(mv.san)}. Qual você acha que é a minha ideia? <button class="chip" id="rv" style="vertical-align:middle;font-family:Figtree,sans-serif;font-size:15px">Ver ideia</button>`,sub:prev};
  render();
 }
 function hint(){if(G.over||G.busy||G.c.turn()!==S.color)return;G.busy=true;$('#st').textContent='Pensando…';
- setTimeout(()=>{const m=think(G.c.fen(),2,0);G.busy=false;if(!m)return;GB.marks={[m.from]:'hint'};G.note={big:`Dica: olhe ${seu(m.piece)} em ${m.from}.`,sub:m.captured?'Tem algo para capturar.':m.san.includes('+')?'Procure um xeque.':'Pense em melhorar essa peça.'};render()},60)}
+ setTimeout(()=>{const m=think(G.c.fen(),2,0);G.busy=false;if(!m)return;GB.marks={[m.from]:'hint'};GB.arrows=[];G.note={big:`Dica: olhe ${seu(m.piece)} em ${m.from}.`,sub:m.captured?'Tem algo para capturar.':m.san.includes('+')?'Procure um xeque.':'Pense em melhorar essa peça.'};render()},60)}
 function undo(){if(G.busy)return;const c=G.c;if(!c.history().length)return;
  c.undo();if(c.turn()!==S.color&&c.history().length)c.undo();if(c.turn()!==S.color){/* coach abriu como brancas */}
- G.over=false;const h=c.history({verbose:true});GB.last=h[h.length-1]||null;GB.marks={};persist();
+ G.over=false;const h=c.history({verbose:true});GB.last=h[h.length-1]||null;GB.marks={};GB.arrows=[];G.I=null;persist();
  G.note={big:'Voltei um lance.',sub:'Tente outra ideia nessa posição.'};
  if(c.turn()!==S.color){G.busy=true;render();setTimeout(coachMove,350);return}render()}
 
