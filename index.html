@@ -152,6 +152,7 @@ select.btn{appearance:none;-webkit-appearance:none;padding-right:34px;background
 .autoctl label{display:grid;gap:4px;font-size:13px;font-weight:600;color:var(--mute)}.autoctl select{width:100%;color:var(--ink)}
 .autoctl .chk{grid-column:1/-1;display:flex;align-items:center;gap:8px;font-size:14px;color:var(--ink);min-height:32px}.chk input{width:20px;height:20px;accent-color:var(--green)}
 .vrow[hidden],#vnote[hidden]{display:none}.vrow{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}.vrow .chip{flex:1}.chip[disabled]{opacity:.4}
+#gn .grade{margin:0 0 10px}hr.sep{border:0;border-top:1px dashed var(--line2);margin:14px 0 4px}
 .legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:12px;font-size:13px;font-weight:600;color:var(--mute)}.legend span{display:flex;align-items:center;gap:6px}.legend i{width:22px;height:4px;border-radius:2px}.legend i.dash{background:repeating-linear-gradient(90deg,#7a7a7a 0 5px,transparent 5px 8px)}
 #gn .sub p{margin:0 0 6px}#gn .sub .h{font:600 13px Figtree,sans-serif;color:var(--brass2);font-variant:small-caps;letter-spacing:.04em;text-transform:lowercase;margin-top:12px}#gn .sub ul{margin:0 0 4px;padding-left:18px;color:var(--ink)}#gn .sub li{margin:3px 0}#gn .sub b{color:var(--ink)}
 .arw{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
@@ -3953,18 +3954,60 @@ function render(){if(!$('#gn'))return;
  $('#eng').innerHTML=LAST.n?`<span>motor: prof ${LAST.d} · ${LAST.n>999?(LAST.n/1000).toFixed(1)+'k':LAST.n} nós · ${LAST.ms} ms</span><span>${LEVELS[S.level].n.toLowerCase()}</span>`:`<span>motor pronto</span><span>${LEVELS[S.level].n.toLowerCase()}</span>`;
  $('#st').textContent=G.over?'Partida encerrada':G.busy?'Pensando…':c.turn()===S.color?(c.inCheck()?'Você está em xeque':'Sua vez'):'Vez do coach';
  const rv=$('#rv');if(rv)rv.onclick=()=>{const I=G.I;if(!I){G.note.big=G.note.big.replace(/ Qual você acha.*$/,' '+esc(G.idea));render();return}
-  G.note={big:`Jogo ${esc(ptSan(I.mv.san))}. Veja a ideia no tabuleiro:`,sub:(G.note.sub?G.note.sub+'<br><br>':'')+ideaPanel(I)};GB.arrows=ideaArrows(I);render()};
+  G.note={big:`Jogo ${esc(ptSan(I.mv.san))}. Veja a ideia no tabuleiro:`,sub:(G.note.sub?G.note.sub+'<hr class="sep">':'')+ideaPanel(I)};GB.arrows=ideaArrows(I);render()};
 }
 function finish(){const c=G.c;if(!c.isGameOver())return false;G.over=true;
  let big,res;if(c.isCheckmate()){const iw=c.turn()!==S.color;big=iw?'Xeque-mate. Você venceu!':'Xeque-mate. Dessa vez foi minha.';res=iw?'w':'l'}
  else{big=c.isStalemate()?'Afogamento: empate.':'Empate.';res='d'}
  S.games[res]++;mark('partida');S.game=null;save();
  G.note={big,sub:res==='l'?'Use “Voltar” para rever onde a partida virou, ou comece outra.':'Toque em “Nova partida” para jogar de novo.'};return true}
+function scoreAll(fen,d){const c=new Chess(fen);const ms=order(c.moves({verbose:true}));
+ return ms.map(m=>{c.move(m);const v=c.isCheckmate()?100000:-nega(c,d-1,-1e9,1e9,1);c.undo();return {m,v}}).sort((a,b)=>b.v-a.v)}
+const pw=v=>(Math.min(Math.abs(v),9900)/100).toFixed(1).replace('.',',');
+const uciOf=m=>m.from+m.to+(m.promotion||'');
+function review(fenB,mv,pre,afterV,c){
+ const best=pre[0];const isBest=best&&best.m.san===mv.san;const bestV=best?best.v:0;
+ let loss=isBest?0:Math.max(0,bestV-afterV);if(bestV>50000&&afterV<50000)loss=99999;
+ const fm=+fenB.split(' ')[5];if(fm<=8&&loss<90)loss=Math.min(loss,40); // na abertura, vários lances bons se equivalem
+ let g,cls;
+ if(c.isCheckmate()){g='Xeque-mate! Lance perfeito';cls='ok'}
+ else if(isBest||loss<15){g=pre.length>2&&pre[1]&&bestV-pre[1].v>=150?'Excelente — o único lance bom':'Excelente — o melhor lance';cls='ok'}
+ else if(loss<45){g='Bom lance';cls='ok'}
+ else if(loss<100){g='Lance aceitável';cls='ok'}
+ else if(loss<250){g='Imprecisão';cls='warn'}
+ else if(loss<550){g='Erro';cls='bad'}
+ else{g='Erro grave';cls='bad'}
+ const P=[];
+ P.push(`<div class="grade ${cls}"><b>Seu lance ${esc(ptSan(mv.san))}: ${g}.</b> ${isBest||loss<15?'Foi exatamente o que eu jogaria.':loss>=99999?'Deixou passar um xeque-mate.':`Perdeu ${pw(loss)} em relação ao melhor.`}</div>`);
+ let x=null;try{x=explain(fenB,[{pv:[uciOf(mv)],cp:afterV}])}catch(e){}
+ if(x&&x.why.length)P.push(`<p class="h">O que ele faz</p><ul>${x.why.slice(0,3).map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`);
+ if(!isBest&&loss>=45&&best){
+  let bx=null;try{bx=explain(fenB,[{pv:[uciOf(best.m)],cp:bestV}])}catch(e){}
+  const why=bx&&bx.why[0]?bx.why[0].charAt(0).toLowerCase()+bx.why[0].slice(1):'';
+  P.push(`<p class="h">Melhor era</p><p><b>${esc(ptSan(best.m.san))}</b> (${NAME[best.m.piece]} de ${best.m.from} para ${best.m.to})${why?': '+esc(why):'.'}</p>`);
+  if(best.m.captured&&!mv.captured)P.push(`<p>Você deixou passar a captura de ${um(best.m.captured)}.</p>`);
+ }
+ const warn=[];const ls=loose(c,mv.color);
+ const mine=ls.find(p=>p.square===mv.to)||ls[0];
+ if(mine){const att=c.attackers(mine.square,mv.color==='w'?'b':'w').map(sq=>Object.assign({square:sq},c.get(sq))).sort((a,b)=>VAL[a.type]-VAL[b.type])[0];
+  warn.push(`${seu(mine.type).replace(/^./,m=>m.toUpperCase())} em ${mine.square} ${mine.square===mv.to?'ficou':'continua'} ${FEM[mine.type]?'exposta':'exposto'}${att?`: ${ART(att.type)+NAME[att.type]} em ${att.square} pode capturar`:''}.`)}
+ // princípios de abertura
+ const full=+fenB.split(' ')[5];const hist=c.history({verbose:true});const mine2=hist.filter(h=>h.color===mv.color);
+ if(full<=6&&mv.piece==='q'&&!mv.captured)warn.push('Dama cedo no jogo vira alvo: o adversário desenvolve peças atacando ela e ganha tempo.');
+ if(full<=10&&mine2.length>=2&&mine2[mine2.length-2].to===mv.from&&mv.piece!=='p'&&!mv.captured&&!mv.san.includes('+'))warn.push('Na abertura, evite mexer a mesma peça duas vezes: cada lance deveria colocar uma peça nova em jogo.');
+ if(full>=10&&!mine2.some(h=>h.flags.includes('k')||h.flags.includes('q'))&&findKing(c,mv.color)===(mv.color==='w'?'e1':'e8'))warn.push('Seu rei ainda está no centro. Pense em rocar logo.');
+ if(mv.piece==='p'&&/^[ah]/.test(mv.to)&&full<=8)warn.push('Lances de peão na borda no início quase não ajudam o centro.');
+ if(warn.length)P.push(`<p class="h">Atenção</p><ul>${warn.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`);
+ else if(cls==='ok'&&!c.isCheckmate())P.push(`<p class="h">Segurança</p><p>Nada seu ficou solto. Bom hábito.</p>`);
+ return P.join('')}
 function userMove(from,to){
+ const fenB=G.c.fen();let pre=[];try{pre=scoreAll(fenB,2)}catch(e){}
  const mv=G.c.move({from,to,promotion:'q'});GB.last=mv;GB.marks={};GB.arrows=[];G.I=null;
- G.note={big:'Pensando…',sub:'Sobre o seu lance: '+userNote(G.c,mv)};persist();
+ const hit=pre.find(p=>p.m.san===mv.san);let afterV=G.c.isCheckmate()?100000:hit?hit.v:0;
+ G.review=review(fenB,mv,pre,afterV,G.c);
+ G.note={big:'Pensando…',sub:G.review};persist();
  if(G.c.history().length>=10)mark('partida');
- if(finish()){G.note.sub='Sobre o seu lance: '+userNote(G.c,mv);render();return}
+ if(finish()){G.note.sub=G.review;render();return}
  G.busy=true;render();setTimeout(coachMove,350);
 }
 function threatOf(c,col){ // o que 'col' jogaria se fosse a vez dele de novo
@@ -3992,7 +4035,7 @@ function coachMove(){
  const L=LEVELS[S.level];const c=G.c;const fenB=c.fen();
  const m=think(fenB,L.d,L.noise);if(!m){G.busy=false;render();return}
  const keep=LAST;const mv=c.move(m);G.busy=false;GB.last=mv;GB.marks={};persist();
- const prev=G.note.sub&&G.note.sub.startsWith('Sobre')?G.note.sub:'';
+ const prev=G.review||'';G.review='';
  G.idea=coachIdea(c,mv);
  if(finish()){GB.arrows=[{from:mv.from,to:mv.to,c:ARW.me,w:.17,o:.85,big:1}];G.note.sub=G.idea;render();return}
  // leitura da ideia: resposta esperada, continuação e ameaça
@@ -4086,7 +4129,9 @@ function explain(fen,lines){
   else if((f==='g'||f==='b')&&rr===3)why.push('Prepara o fianqueto: o bispo vai para a diagonal longa.');
   else if('cf'.includes(f)&&rr>=4)why.push('Disputa o centro pelo flanco, pressionando as casas d4/e4 ou d5/e5.');
   else if('ah'.includes(f)&&rr===3)why.push('Cria uma saída para o rei (evita o mate do corredor) e controla a casa g4/b4.');
-  else if(rr>=5)why.push('Ganha espaço e tira casas das peças adversárias.');}
+  else if('ah'.includes(f)&&rr===4)why.push('Ganha espaço na ala, mas não ajuda a disputar o centro.');
+  else if(rr>=5)why.push('Ganha espaço e tira casas das peças adversárias.');
+  else why.push(`Avança o peão de ${mv.from} para ${mv.to}.`);}
  if(!why.length)why.push(`Melhora ${ART(mv.piece)+NAME[mv.piece]}: de ${mv.from} para ${mv.to} a peça ganha atividade e controle de casas.`);
  let strat;
  if(best.mate!=null)strat=best.mate>0?'Ataque direto ao rei. O mate já está calculado; a máquina só precisa executar.':'Resistir. O motor vê mate contra si e escolhe a defesa que mais adia o fim.';
