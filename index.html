@@ -82,7 +82,7 @@ button:focus-visible,select:focus-visible{outline:2px solid var(--brass);outline
 .toast{position:fixed;left:50%;bottom:98px;transform:translateX(-50%);background:var(--green);color:var(--on);padding:10px 18px;border-radius:3px;font:600 14px Figtree,sans-serif;z-index:9;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90vw;text-align:center}
 .toast.on{opacity:1}
 </style>
-<button class="homebtn" id="homebtn" aria-label="Voltar ao início"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5 8 12l7 7"/></svg><span>Início</span></button>
+<button class="homebtn" id="homebtn" aria-label="Voltar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
 <main class="wrap" id="view" aria-live="polite"><p class="lbl">Carregando</p></main>
 <div class="toast" id="toast"></div>
 <nav class="nav" id="nav">
@@ -247,8 +247,8 @@ select.btn{appearance:none;-webkit-appearance:none;padding-right:34px;background
 .egraph{background:var(--card);border:1px solid var(--line2);border-radius:16px;padding:8px 12px;margin-bottom:10px}
 .egraph .eh{display:flex;justify-content:space-between;align-items:center;font-size:12.5px;font-weight:600;color:var(--mute)}
 .egraph svg{display:block;width:100%;height:40px;margin-top:4px;cursor:pointer}
-.homebtn{display:none;position:absolute;top:14px;left:max(16px,calc(50% - 244px));z-index:6;align-items:center;gap:4px;height:40px;padding:0 14px 0 8px;border-radius:999px;border:1px solid var(--line2);background:var(--card);color:var(--ink);font-weight:700;font-size:14px;box-shadow:0 6px 14px -10px #0006}
-.homebtn svg{width:20px;height:20px}
+.homebtn{display:none;position:absolute;top:12px;left:max(14px,calc(50% - 246px));z-index:6;align-items:center;justify-content:center;width:46px;height:46px;padding:0;border-radius:50%;border:1px solid var(--line2);background:var(--card);color:var(--ink);font-weight:700;font-size:14px;box-shadow:0 6px 14px -10px #0006}
+.homebtn svg{width:24px;height:24px}
 body.imm .homebtn{display:flex}body.imm.subv .homebtn{display:none}
 body.imm .wrap{padding-top:66px;padding-bottom:40px}body.imm.subv .wrap{padding-top:22px}
 .legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:12px;font-size:13px;font-weight:600;color:var(--mute)}.legend span{display:flex;align-items:center;gap:6px}.legend i{width:22px;height:4px;border-radius:2px}.legend i.dash{background:repeating-linear-gradient(90deg,#7a7a7a 0 5px,transparent 5px 8px)}
@@ -3947,11 +3947,14 @@ function coachIdea(c,mv){
 let tab='hoje';
 const nav=$('#nav');
 nav.addEventListener('click',e=>{const b=e.target.closest('button');if(b)go(b.dataset.t)});
-function go(t){if(tab==='analise'&&t!=='analise')AN.stop();tab=t;const imm=t!=='hoje';nav.style.display=imm?'none':'';document.body.classList.toggle('imm',imm);document.body.classList.remove('subv');for(const b of nav.children)b.classList.toggle('on',b.dataset.t===t||(t==='perfil'&&b.dataset.t==='hoje'));window.scrollTo(0,0);R[t]()}
-function sub(){nav.style.display='none';document.body.classList.add('subv');window.scrollTo(0,0)}
-document.getElementById('homebtn').addEventListener('click',()=>{if(G&&G.busy&&tab==='jogar'){}go('hoje')});
+const NAVS=[];let inSub=false;
+function go(t,isBack){if(!isBack&&tab!==t){NAVS.push(tab);try{history.pushState({lance:1},'')}catch(e){}}if(tab==='analise'&&t!=='analise')AN.stop();inSub=false;tab=t;const imm=t!=='hoje';nav.style.display=imm?'none':'';document.body.classList.toggle('imm',imm);document.body.classList.remove('subv');for(const b of nav.children)b.classList.toggle('on',b.dataset.t===t||(t==='perfil'&&b.dataset.t==='hoje'));window.scrollTo(0,0);R[t]()}
+function sub(){nav.style.display='none';document.body.classList.add('subv');if(!inSub){inSub=true;try{history.pushState({lance:1},'')}catch(e){}}window.scrollTo(0,0)}
+function goBack(){if(inSub){go(tab,true);return}const p=NAVS.pop();go(p||'hoje',true)}
+document.getElementById('homebtn').addEventListener('click',()=>{try{history.back()}catch(e){goBack()}});
+window.addEventListener('popstate',()=>{if(tab!=='hoje'||inSub)goBack()});
 const back=(to)=>`<button class="icon" data-back="${to}" aria-label="Voltar">←</button>`;
-V.addEventListener('click',e=>{const b=e.target.closest('[data-back]');if(b)go(b.dataset.back)});
+V.addEventListener('click',e=>{const b=e.target.closest('[data-back]');if(b){if(inSub){try{history.back()}catch(_){goBack()}}else go(b.dataset.back)}});
 
 const R={};
 function miniBoard(c,flip){const B=c.board();let h='';for(let i=0;i<64;i++){const r=flip?7-(i>>3):(i>>3),f=flip?7-(i&7):(i&7);const p=B[r][f];h+=`<div class="${(r+f)%2?'d':''}">${p?`<i class="pc ${p.color}${p.type}"></i>`:''}</div>`}return `<div class="mboard" aria-hidden="true">${h}</div>`}
