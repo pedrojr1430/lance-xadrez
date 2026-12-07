@@ -11,8 +11,15 @@ App no ar: https://pedrojr1430.github.io/lance-xadrez/
 3. Baixe o zip: o `.apk` serve para instalar direto no celular; o `.aab` é para a Google Play.
 4. Guarde a chave de assinatura (signing key) que vem no zip.
 
-## Créditos
+## Créditos e licenças de terceiros
 
-- Regras: chess.js (BSD-2-Clause)
-- Motor: Stockfish 10 via stockfish.js (GPL), carregado de cdn.jsdelivr.net
-- Peças: "Mérida" de Armando H. Marroquin (GPLv2+, padrão), "Celtic" de Maurizio Monge (MIT), "cburnett" de Colin M. L. Burnett (GPLv2+); "Maestro", "Cardinal" e "Staunty" de sadsnake1 (CC BY-NC-SA 4.0, uso não comercial)
+Tudo o que é visual e sonoro no app pode ser usado comercialmente:
+
+- Peças "Clássico": Chessnut, de Alexis Luengas — Apache License 2.0
+- Peças "Celtic" e "Moderno" (Spatial), e ícone do app: Maurizio Monge — MIT
+- Tabuleiros, ícones de interface e sons: criação própria do Lance
+- Fontes Cormorant Garamond e Figtree (Google Fonts) — SIL Open Font License
+- Regras: chess.js, de Jeff Hlywa — BSD-2-Clause
+- Motor: Stockfish (GPLv3), carregado de cdn.jsdelivr.net na Sala de análise
+
+Textos completos em THIRD_PARTY_LICENSES.md.
