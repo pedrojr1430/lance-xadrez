@@ -15,4 +15,4 @@ App no ar: https://pedrojr1430.github.io/lance-xadrez/
 
 - Regras: chess.js (BSD-2-Clause)
 - Motor: Stockfish 10 via stockfish.js (GPL), carregado de cdn.jsdelivr.net
-- Peças: "Celtic" de Maurizio Monge (MIT), "Maestro" de sadsnake1 (CC BY-NC-SA 4.0, uso não comercial), "cburnett" de Colin M. L. Burnett (GPLv2+)
+- Peças: "Mérida" de Armando H. Marroquin (GPLv2+, padrão), "Celtic" de Maurizio Monge (MIT), "cburnett" de Colin M. L. Burnett (GPLv2+); "Maestro", "Cardinal" e "Staunty" de sadsnake1 (CC BY-NC-SA 4.0, uso não comercial)
